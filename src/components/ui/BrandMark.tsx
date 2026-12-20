@@ -22,13 +22,13 @@ export function BrandMark({ size = 'md', animated = false, className = '' }: Bra
   return (
     <motion.div
       whileHover={!animated ? { rotate: -5, scale: 1.06 } : undefined}
-      animate={animated ? { scale: [1, 1.04, 1] } : undefined}
+      animate={animated ? { scale: [1, 1.05, 1] } : undefined}
       transition={
         animated
           ? { duration: 1.8, repeat: Infinity, ease: 'easeInOut' }
           : { type: 'spring', stiffness: 400, damping: 18 }
       }
-      className={`relative inline-flex shrink-0 items-center justify-center overflow-hidden ring-1 ring-emerald-950/10 dark:ring-white/15 shadow-sm shadow-emerald-700/15 ${SIZE_MAP[size]} ${className}`}
+      className={`relative inline-flex shrink-0 items-center justify-center overflow-hidden ring-1 ring-emerald-950/10 dark:ring-white/15 shadow-sm shadow-emerald-600/15 dark:shadow-emerald-600/25 ${SIZE_MAP[size]} ${className}`}
     >
       {animated && (
         <motion.span
@@ -46,28 +46,45 @@ export function BrandMark({ size = 'md', animated = false, className = '' }: Bra
         aria-hidden="true"
       >
         <defs>
-          <linearGradient id={gradId} x1="8" y1="4" x2="56" y2="60" gradientUnits="userSpaceOnUse">
+          <linearGradient id={gradId} x1="6" y1="4" x2="58" y2="60" gradientUnits="userSpaceOnUse">
             <stop offset="0%" stopColor="#10B981" />
             <stop offset="100%" stopColor="#059669" />
           </linearGradient>
         </defs>
         <rect width="64" height="64" rx="16" fill={`url(#${gradId})`} />
-        <path d="M22 20H42" stroke="#FFFFFF" strokeWidth="4.2" strokeLinecap="round" />
-        <path d="M22 28.5H42" stroke="#ECFDF5" strokeWidth="4.2" strokeLinecap="round" />
+        <path
+          d="M24 19V45"
+          stroke="#D1FAE5"
+          strokeOpacity="0.6"
+          strokeWidth="2.5"
+          strokeLinecap="round"
+        />
         <motion.path
-          d="M30.5 20C35.5 20 38.5 22.8 38.5 26.8C38.5 30.8 35.5 33.8 29.5 33.8H23L36.5 46"
+          d="M39 19H24C19.5817 19 16 22.5817 16 27V37C16 41.4183 19.5817 45 24 45H39"
           stroke="#FFFFFF"
           strokeWidth="4.2"
           strokeLinecap="round"
           strokeLinejoin="round"
-          initial={animated ? { pathLength: 0.35, opacity: 0.75 } : false}
-          animate={animated ? { pathLength: [0.35, 1, 0.35], opacity: [0.75, 1, 0.75] } : undefined}
+          initial={animated ? { pathLength: 0.4, opacity: 0.75 } : false}
+          animate={animated ? { pathLength: [0.4, 1, 0.4], opacity: [0.75, 1, 0.75] } : undefined}
           transition={animated ? { duration: 1.8, repeat: Infinity, ease: 'easeInOut' } : undefined}
         />
+        <path
+          d="M32 27.5H46"
+          stroke="#FFFFFF"
+          strokeWidth="3.6"
+          strokeLinecap="round"
+        />
+        <path
+          d="M32 34H42"
+          stroke="#D1FAE5"
+          strokeWidth="3.6"
+          strokeLinecap="round"
+        />
         <motion.circle
-          cx="44"
-          cy="43.5"
-          r="3"
+          cx="45"
+          cy="41.5"
+          r="3.25"
           fill="#A7F3D0"
           animate={animated ? { opacity: [0.55, 1, 0.55], scale: [0.85, 1.15, 0.85] } : undefined}
           transition={animated ? { duration: 1.4, repeat: Infinity, ease: 'easeInOut' } : undefined}
