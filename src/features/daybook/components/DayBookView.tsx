@@ -824,25 +824,25 @@ export function DayBookView() {
         >
           {selectedBiller ? (
             <>
-              <div className="shrink-0 sticky top-0 z-10 px-4 sm:px-5 py-2.5 sm:py-3.5 flex items-center justify-between gap-4 bg-surface border-b border-zinc-200/50 dark:border-zinc-800/50">
-                <div className="flex items-center gap-3 min-w-0">
+              <div className="shrink-0 sticky top-0 z-10 px-3.5 sm:px-5 py-2.5 sm:py-3.5 flex items-center justify-between gap-3 bg-surface">
+                <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
                   <div
-                    className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-sm font-bold uppercase ${getAvatarColor(
+                    className={`flex h-9 w-9 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-full text-xs sm:text-sm font-bold uppercase ${getAvatarColor(
                       selectedBiller.name
                     )}`}
                   >
                     {selectedBiller.name.charAt(0)}
                   </div>
                   <div className="min-w-0">
-                    <div className="flex items-center gap-2">
-                      <h2 className="truncate text-base font-bold text-zinc-950 dark:text-zinc-50">
+                    <div className="flex items-center gap-1.5 sm:gap-2">
+                      <h2 className="truncate text-sm sm:text-base font-bold text-zinc-950 dark:text-zinc-50">
                         {selectedBiller.name}
                       </h2>
                       <Badge variant={isEditable ? 'success' : 'neutral'}>
                         {isEditable ? 'Active' : 'View'}
                       </Badge>
                     </div>
-                    <p className="text-xs text-zinc-400">
+                    <p className="text-[11px] sm:text-xs text-zinc-400 truncate">
                       {selectedBiller.role} · {activeMonth?.label || monthKey}
                     </p>
                   </div>
@@ -853,7 +853,7 @@ export function DayBookView() {
                   </p>
                   <RollingNumber
                     value={selectedBiller.monthSales}
-                    className="text-lg font-bold text-emerald-600 dark:text-emerald-400"
+                    className="text-base sm:text-lg font-bold text-emerald-600 dark:text-emerald-400"
                   />
                 </div>
               </div>
@@ -915,7 +915,7 @@ export function DayBookView() {
                             {group.label}
                           </span>
                           <span className="text-zinc-400 tabular-nums text-[10px]">
-                            {group.activeCount}
+                            {group.activeCount} {group.activeCount === 1 ? 'bill' : 'bills'}
                           </span>
                           <span className="font-semibold text-emerald-600 dark:text-emerald-400 tabular-nums">
                             +{formatINR(group.total)}
@@ -923,7 +923,7 @@ export function DayBookView() {
                         </div>
                       </div>
 
-                      <div>
+                      <div className="space-y-1 sm:space-y-0.5">
                         {group.items.map((entry, idx) => {
                           const isMorphTarget = entry._id === morphingEntryId;
                           return (
@@ -946,7 +946,7 @@ export function DayBookView() {
                                     delay: Math.min((idx % PAGE_SIZE) * 0.01, 0.12),
                                   }
                             }
-                            className={`group flex items-center justify-between sm:grid sm:grid-cols-12 gap-2 px-2.5 py-1.5 sm:py-2 border-b border-zinc-200/50 dark:border-zinc-800/50 last:border-b-0 hover:bg-muted/40 rounded-lg transition-colors ${
+                            className={`group flex items-center justify-between sm:grid sm:grid-cols-12 gap-2.5 px-3 py-2 sm:py-2 bg-canvas/50 sm:bg-transparent hover:bg-muted/50 rounded-xl transition-colors ${
                               entry.isDeleted ? 'opacity-45' : ''
                             } ${isMorphTarget ? 'bg-emerald-500/12 ring-1 ring-emerald-500/40 shadow-sm' : ''}`}
                           >
@@ -954,41 +954,47 @@ export function DayBookView() {
                               {dayjs(entry.date).tz(IST).format('DD MMM YYYY hh:mm A')}
                             </div>
 
-                            <div className="sm:col-span-5 flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-0.5 sm:gap-1.5 min-w-0">
+                            <div className="sm:col-span-5 flex flex-col gap-0.5 min-w-0">
                               <div className="flex items-center gap-1.5 min-w-0">
-                                <span className="text-[13px] font-medium text-zinc-900 dark:text-zinc-100 truncate">
+                                <span className="text-[13px] font-semibold sm:font-medium text-zinc-900 dark:text-zinc-100 truncate">
                                   {entry.remarks || entry.customerName || 'Sale'}
                                 </span>
                                 {entry.billNumber && (
-                                  <span className="text-[11px] text-zinc-400 tabular-nums shrink-0">
+                                  <span className="text-[10px] font-mono text-zinc-400 tabular-nums shrink-0">
                                     #{entry.billNumber}
                                   </span>
                                 )}
                               </div>
-                              <span className="sm:hidden text-[10px] text-zinc-400 tabular-nums">
-                                {dayjs(entry.date).tz(IST).format('hh:mm A')}
-                              </span>
-                              {entry.isEdited && (
-                                <button
-                                  type="button"
-                                  onClick={() => setViewLogsEntry(entry)}
-                                  title="View edit history"
-                                  className="cursor-pointer hover:opacity-80 transition-opacity"
-                                >
-                                  <Badge variant="warning">
-                                    <History className="h-2.5 w-2.5" />
-                                    Edited{entry.editLogs?.length ? ` (${entry.editLogs.length})` : ''}
-                                  </Badge>
-                                </button>
-                              )}
-                              {entry.afterClosing && <Badge variant="warning">After Closing</Badge>}
-                              {entry.isDeleted && <Badge variant="danger">Cancelled</Badge>}
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                <span className="sm:hidden text-[10px] font-mono text-zinc-400 tabular-nums">
+                                  {dayjs(entry.date).tz(IST).format('hh:mm A')}
+                                </span>
+                                {entry.isEdited && (
+                                  <button
+                                    type="button"
+                                    onClick={() => setViewLogsEntry(entry)}
+                                    title="View edit history"
+                                    className="cursor-pointer hover:opacity-80 transition-opacity"
+                                  >
+                                    <Badge variant="warning">
+                                      <History className="h-2.5 w-2.5" />
+                                      Edited{entry.editLogs?.length ? ` (${entry.editLogs.length})` : ''}
+                                    </Badge>
+                                  </button>
+                                )}
+                                {entry.afterClosing && <Badge variant="warning">After Closing</Badge>}
+                                {entry.isDeleted && <Badge variant="danger">Cancelled</Badge>}
+                              </div>
                             </div>
 
-                            <div className="sm:col-span-3 flex items-center justify-between sm:justify-end gap-2.5 shrink-0">
+                            <div className="sm:col-span-3 flex items-center justify-end gap-2 shrink-0">
                               {entry.isReconciled ? (
-                                <span className="inline-flex items-center gap-1 rounded-lg bg-canvas px-2 py-1 text-[10px] font-semibold text-zinc-400">
-                                  <Lock className="h-2.5 w-2.5" /> Locked
+                                <span
+                                  title="Reconciled & locked"
+                                  aria-label="Locked"
+                                  className="inline-flex h-6 w-6 items-center justify-center rounded-lg bg-surface sm:bg-canvas text-zinc-400"
+                                >
+                                  <Lock className="h-3 w-3" />
                                 </span>
                               ) : (
                                 isEditable &&
@@ -1061,7 +1067,7 @@ export function DayBookView() {
               </div>
 
               {isEditable && (
-                <div className="shrink-0 px-4 sm:px-5 py-2.5 bg-surface border-t border-zinc-200/50 dark:border-zinc-800/50 flex items-center justify-between gap-4">
+                <div className="hidden lg:flex shrink-0 px-5 py-2.5 bg-surface items-center justify-between gap-4">
                   <p className="hidden sm:block text-xs text-zinc-400">
                     Recording under{' '}
                     <span className="font-semibold text-zinc-900 dark:text-zinc-100">

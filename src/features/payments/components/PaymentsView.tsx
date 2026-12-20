@@ -825,8 +825,12 @@ export function PaymentsView() {
 
                               <div className="flex items-center gap-2.5 shrink-0">
                                 {entry.isReconciled ? (
-                                  <span className="inline-flex items-center gap-1 rounded-lg bg-canvas px-2 py-1 text-[10px] font-semibold text-zinc-400">
-                                    <Lock className="h-2.5 w-2.5" /> Locked
+                                  <span
+                                    title="Reconciled & locked"
+                                    aria-label="Locked"
+                                    className="inline-flex h-6 w-6 items-center justify-center rounded-lg bg-canvas text-zinc-400"
+                                  >
+                                    <Lock className="h-3 w-3" />
                                   </span>
                                 ) : (
                                   <div className="flex items-center gap-1 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
