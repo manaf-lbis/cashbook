@@ -13,11 +13,21 @@ const inter = Inter({
 export const metadata: Metadata = {
   title: 'CSC CashBook — CSC Ammaveedu',
   description: 'CSC Ammaveedu shop ledger, Day Book sales, Expenses, Payments, and Cash-End reconciliation.',
+  manifest: '/manifest.webmanifest',
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: 'default',
+    title: 'CSC CashBook',
+  },
 };
 
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
+  themeColor: [
+    { media: '(prefers-color-scheme: light)', color: '#f8fafc' },
+    { media: '(prefers-color-scheme: dark)', color: '#09090b' },
+  ],
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
