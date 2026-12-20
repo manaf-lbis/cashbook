@@ -117,7 +117,7 @@ export class CreditService {
         amount: dto.amount,
         accountId: dto.accountId,
         date: dto.date ? parseEntryDate(dto.date) : undefined,
-        remarks: dto.remarks?.trim() || 'Opening credit balance',
+        remarks: dto.remarks?.trim() || undefined,
         dueDate: dto.dueDate ? parseEntryDate(dto.dueDate) : undefined,
       });
     }

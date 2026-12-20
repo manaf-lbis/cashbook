@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import { apiClient } from '@/lib/apiClient';
 import { useScrollActiveMonth } from '@/hooks/useScrollActiveMonth';
+import { useMobileTabHistory } from '@/hooks/useMobileTabHistory';
 import { formatINR, getCurrentMonthISTClient, getTodayISTClient } from '@/lib/format';
 import { useToast, useConfirm } from '@/components/providers/Providers';
 import { Button } from '@/components/ui/Button';
@@ -81,7 +82,7 @@ export function ExpensesView() {
 
   const [selectedYear, setSelectedYear] = useState<number>(currentYear);
   const [monthKey, setMonthKey] = useState<string>(currentMonthKey);
-  const [mobileTab, setMobileTab] = useState<'months' | 'ledger'>('ledger');
+  const [mobileTab, setMobileTab] = useMobileTabHistory<'months' | 'ledger'>('ledger');
 
   const [dateFilter, setDateFilter] = useState<string>('');
   const [categoryFilter, setCategoryFilter] = useState<string>('ALL');

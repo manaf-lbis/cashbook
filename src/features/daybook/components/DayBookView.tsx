@@ -27,6 +27,7 @@ import { useToast, useConfirm } from '@/components/providers/Providers';
 import { useNetworkSync } from '@/components/providers/NetworkSyncProvider';
 import { useInfiniteScroll } from '@/hooks/useInfiniteScroll';
 import { useScrollActiveMonth } from '@/hooks/useScrollActiveMonth';
+import { useMobileTabHistory } from '@/hooks/useMobileTabHistory';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
@@ -124,7 +125,7 @@ export function DayBookView() {
   const [selectedYear, setSelectedYear] = useState(currentYear);
   const [monthKey, setMonthKey] = useState(currentMonth);
   const [selectedBillerId, setSelectedBillerId] = useState<string>('');
-  const [mobileTab, setMobileTab] = useState<'months' | 'billers' | 'ledger'>('ledger');
+  const [mobileTab, setMobileTab] = useMobileTabHistory<'months' | 'billers' | 'ledger'>('ledger');
 
   const [billerSearch, setBillerSearch] = useState('');
   const [billerFilter, setBillerFilter] = useState<'ALL' | 'WITH_SALES'>('ALL');

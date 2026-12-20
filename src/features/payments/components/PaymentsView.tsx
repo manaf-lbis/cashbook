@@ -22,6 +22,7 @@ import { formatINR, getTodayISTClient } from '@/lib/format';
 import { useToast, useConfirm } from '@/components/providers/Providers';
 import { useNetworkSync } from '@/components/providers/NetworkSyncProvider';
 import { useInfiniteScroll } from '@/hooks/useInfiniteScroll';
+import { useMobileTabHistory } from '@/hooks/useMobileTabHistory';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
@@ -70,7 +71,7 @@ export function PaymentsView() {
   const [apiError, setApiError] = useState<string | null>(null);
 
   const [selectedId, setSelectedId] = useState<string>('');
-  const [mobileTab, setMobileTab] = useState<'parties' | 'ledger'>('parties');
+  const [mobileTab, setMobileTab] = useMobileTabHistory<'parties' | 'ledger'>('parties');
 
   const [search, setSearch] = useState('');
   const [pillFilter, setPillFilter] = useState<'ALL' | 'DUE' | 'SETTLED'>('ALL');
@@ -806,10 +807,11 @@ export function PaymentsView() {
                                   >
                                     {isGave ? 'You Gave' : 'You Got'}
                                   </span>
-                                  <span className="text-sm font-medium text-zinc-900 dark:text-zinc-100 truncate">
-                                    {entry.remarks ||
-                                      (isGave ? 'Credit given' : 'Payment received')}
-                                  </span>
+                                  {entry.remarks?.trim() && (
+                                    <span className="text-sm font-medium text-zinc-900 dark:text-zinc-100 truncate">
+                                      {entry.remarks.trim()}
+                                    </span>
+                                  )}
                                   {entry.afterClosing && (
                                     <Badge variant="warning">After Closing</Badge>
                                   )}
@@ -1079,7 +1081,7 @@ export function PaymentsView() {
             label="Remarks (optional)"
             value={txRemarks}
             onChange={(e) => setTxRemarks(e.target.value)}
-            placeholder={txModalMode === 'GAVE' ? 'Credit given' : 'Payment received'}
+            placeholder="Add a remark (optional)"
           />
           <div className="flex justify-end gap-2 pt-2">
             <Button type="button" variant="ghost" onClick={() => setTxModalMode(null)}>

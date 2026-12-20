@@ -21,6 +21,7 @@ import {
   Wallet,
 } from 'lucide-react';
 import { apiClient } from '@/lib/apiClient';
+import { useMobileTabHistory } from '@/hooks/useMobileTabHistory';
 import { formatINR, getTodayISTClient } from '@/lib/format';
 import { useToast, useConfirm } from '@/components/providers/Providers';
 import { Button } from '@/components/ui/Button';
@@ -119,7 +120,7 @@ export function CashEndView() {
 
   const [todayStr, setTodayStr] = useState<string>('');
   const [selectedDate, setSelectedDate] = useState<string>('');
-  const [mobileTab, setMobileTab] = useState<'statement' | 'days'>('statement');
+  const [mobileTab, setMobileTab] = useMobileTabHistory<'statement' | 'days'>('statement');
 
   useEffect(() => {
     const t = getTodayISTClient();

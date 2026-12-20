@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { AnimatePresence, motion } from 'framer-motion';
 import { BarChart3, Award, Calendar } from 'lucide-react';
 import { apiClient } from '@/lib/apiClient';
 import { formatINR, getCurrentMonthISTClient, getTodayISTClient } from '@/lib/format';
@@ -42,6 +43,7 @@ export function ReportsView() {
   const currentMonth = getCurrentMonthISTClient();
   const [startDate, setStartDate] = useState(`${currentMonth}-01`);
   const [endDate, setEndDate] = useState(getTodayISTClient());
+  const [selectedDayDate, setSelectedDayDate] = useState<string | null>(null);
 
   const { data, isLoading } = useQuery({
     queryKey: ['reports', 'sales', startDate, endDate],
@@ -55,6 +57,11 @@ export function ReportsView() {
 
   const chartSeries = data.dayWiseSeries.slice(-14);
   const maxDaySale = Math.max(1, ...chartSeries.map((d) => d.totalSales));
+  const selectedDay =
+    chartSeries.find((d) => d.date === selectedDayDate) ||
+    [...chartSeries].reverse().find((d) => d.totalSales > 0) ||
+    chartSeries[chartSeries.length - 1] ||
+    null;
 
   return (
     <div className="space-y-6">
@@ -124,41 +131,90 @@ export function ReportsView() {
       </div>
 
       {/* Chart Card */}
-      <div className="rounded-2xl bg-surface p-5 sm:p-6 shadow-sm ring-1 ring-zinc-950/[0.05] dark:ring-white/[0.07]">
-        <div className="flex items-center justify-between mb-5">
-          <div className="flex items-center gap-2">
-            <BarChart3 className="h-4 w-4 text-emerald-500" />
-            <h2 className="text-sm font-semibold text-zinc-950 dark:text-zinc-50">
+      <div className="rounded-2xl bg-surface p-5 sm:p-6 shadow-sm ring-1 ring-zinc-950/[0.05] dark:ring-white/[0.07] space-y-4">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 min-w-0">
+            <BarChart3 className="h-4 w-4 text-emerald-500 shrink-0" />
+            <h2 className="text-sm font-semibold text-zinc-950 dark:text-zinc-50 truncate">
               Daily Sales (Last {chartSeries.length} Days)
             </h2>
           </div>
-          <span className="text-xs font-mono text-zinc-400">Peak {formatINR(maxDaySale)}</span>
+          <span className="text-xs font-mono text-zinc-400 shrink-0">
+            Peak {formatINR(maxDaySale)}
+          </span>
         </div>
-        <div className="h-40 flex items-end gap-1.5 sm:gap-2.5">
-          {chartSeries.map((day) => {
-            const heightPct = Math.max(6, Math.round((day.totalSales / maxDaySale) * 100));
-            return (
-              <div
-                key={day.date}
-                className="flex-1 flex flex-col items-center gap-1.5 group min-w-0"
-                title={`${day.formattedDate}: ${formatINR(day.totalSales)} (${day.totalBills} bills)`}
-              >
-                <div className="w-full h-32 flex items-end">
-                  <div
-                    className={`w-full rounded-lg transition-all ${
-                      day.totalSales > 0
-                        ? 'bg-emerald-500/85 group-hover:bg-emerald-500'
-                        : 'bg-muted'
-                    }`}
-                    style={{ height: `${heightPct}%` }}
-                  />
-                </div>
-                <span className="text-[10px] font-mono text-zinc-400 truncate max-w-full">
-                  {day.dayLabel.split(' ')[0]}
-                </span>
+
+        {/* Interactive Selected Day Readout (Tap/Click any bar) */}
+        <AnimatePresence mode="wait">
+          {selectedDay && (
+            <motion.div
+              key={selectedDay.date}
+              initial={{ opacity: 0.85, y: 3 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0.85 }}
+              transition={{ duration: 0.14 }}
+              className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-canvas px-4 py-3"
+            >
+              <div className="min-w-0">
+                <p className="text-xs font-semibold text-zinc-900 dark:text-zinc-100">
+                  {selectedDay.formattedDate}
+                </p>
+                <p className="text-[11px] font-mono text-zinc-500 dark:text-zinc-400">
+                  {selectedDay.totalBills} {selectedDay.totalBills === 1 ? 'bill' : 'bills'} · Avg{' '}
+                  {formatINR(selectedDay.averageBill)}
+                </p>
               </div>
-            );
-          })}
+              <div className="text-right">
+                <p className="text-[10px] font-semibold uppercase tracking-wider text-zinc-400">
+                  Day Sale
+                </p>
+                <p className="font-mono text-lg font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">
+                  {formatINR(selectedDay.totalSales)}
+                </p>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        <div className="overflow-x-auto pb-1">
+          <div className="h-40 min-w-[300px] flex items-end gap-1.5 sm:gap-2.5">
+            {chartSeries.map((day) => {
+              const heightPct = Math.max(8, Math.round((day.totalSales / maxDaySale) * 100));
+              const isSelected = selectedDay?.date === day.date;
+              return (
+                <button
+                  key={day.date}
+                  type="button"
+                  onClick={() => setSelectedDayDate(day.date)}
+                  aria-pressed={isSelected}
+                  aria-label={`${day.formattedDate}: ${formatINR(day.totalSales)}, ${day.totalBills} bills`}
+                  className="flex-1 flex flex-col items-center gap-1.5 group min-w-[18px] cursor-pointer focus:outline-none"
+                >
+                  <div className="w-full h-32 flex items-end">
+                    <div
+                      className={`w-full rounded-lg transition-all ${
+                        isSelected
+                          ? 'bg-emerald-600 dark:bg-emerald-400 ring-2 ring-emerald-500/35'
+                          : day.totalSales > 0
+                          ? 'bg-emerald-500/75 group-hover:bg-emerald-500'
+                          : 'bg-muted group-hover:bg-zinc-300 dark:group-hover:bg-zinc-700'
+                      }`}
+                      style={{ height: `${heightPct}%` }}
+                    />
+                  </div>
+                  <span
+                    className={`text-[10px] font-mono truncate max-w-full ${
+                      isSelected
+                        ? 'font-bold text-emerald-600 dark:text-emerald-400'
+                        : 'text-zinc-400'
+                    }`}
+                  >
+                    {day.dayLabel.split(' ')[0]}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
         </div>
       </div>
 
