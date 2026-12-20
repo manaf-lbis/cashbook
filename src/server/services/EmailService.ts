@@ -14,12 +14,16 @@ export class EmailService {
   }
 
   private static getNodemailerTransporter(): Transporter | null {
-    if (!this.nodemailerTransporter && ENV.SMTP_USER && ENV.SMTP_PASS) {
+    const user = ENV.SMTP_USER.trim();
+    const pass = ENV.SMTP_PASS.trim();
+    if (!this.nodemailerTransporter && user && pass) {
       this.nodemailerTransporter = nodemailer.createTransport({
-        service: 'gmail',
+        host: 'smtp.gmail.com',
+        port: 465,
+        secure: true,
         auth: {
-          user: ENV.SMTP_USER,
-          pass: ENV.SMTP_PASS,
+          user,
+          pass,
         },
       });
     }
@@ -39,21 +43,21 @@ export class EmailService {
     const htmlContent = `
       <!DOCTYPE html>
       <html>
-        <body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background-color: #020617; margin: 0; padding: 30px 15px;">
-          <table align="center" border="0" cellpadding="0" cellspacing="0" width="100%" style="max-width: 520px; background-color: #0e1223; border: 1px solid #334155; border-radius: 16px; overflow: hidden;">
+        <body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background-color: #f8fafc; margin: 0; padding: 30px 15px;">
+          <table align="center" border="0" cellpadding="0" cellspacing="0" width="100%" style="max-width: 520px; background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 16px; overflow: hidden;">
             <tr>
-              <td style="padding: 32px 30px; text-align: center; border-bottom: 1px solid #1e293b;">
-                <h1 style="color: #f8fafc; margin: 0; font-size: 22px; font-weight: 700;">CashBook <span style="color: #22c55e;">PRO</span></h1>
-                <p style="color: #94a3b8; margin: 6px 0 0 0; font-size: 13px;">Shop Ledger & Terminal Authentication</p>
+              <td style="padding: 28px 30px; text-align: center; background-color: #059669;">
+                <h1 style="color: #ffffff; margin: 0; font-size: 20px; font-weight: 700;">CSC CashBook</h1>
+                <p style="color: #d1fae5; margin: 6px 0 0 0; font-size: 13px;">CSC Ammaveedu — Verification Code</p>
               </td>
             </tr>
             <tr>
               <td style="padding: 32px 30px;">
-                <p style="color: #cbd5e1; font-size: 14px; line-height: 1.6; margin: 0 0 24px 0;">
-                  Use this one-time verification code to sign in to your CashBook terminal. Valid for <strong>10 minutes</strong>.
+                <p style="color: #334155; font-size: 14px; line-height: 1.6; margin: 0 0 24px 0;">
+                  Use this one-time verification code to sign in to <strong>CSC CashBook</strong>. Valid for <strong>10 minutes</strong>.
                 </p>
-                <div style="background-color: #020617; border: 1px dashed #334155; border-radius: 12px; padding: 20px; text-align: center;">
-                  <div style="font-size: 32px; font-weight: 700; letter-spacing: 8px; color: #22c55e; font-family: monospace;">${otp}</div>
+                <div style="background-color: #f1f5f9; border: 1px dashed #94a3b8; border-radius: 12px; padding: 20px; text-align: center;">
+                  <div style="font-size: 32px; font-weight: 700; letter-spacing: 8px; color: #059669; font-family: monospace;">${otp}</div>
                 </div>
               </td>
             </tr>
@@ -62,19 +66,22 @@ export class EmailService {
       </html>
     `;
 
+    let lastError = 'No email transport configured';
+
     const transporter = this.getNodemailerTransporter();
-    if (transporter && ENV.SMTP_USER) {
+    if (transporter && ENV.SMTP_USER.trim()) {
       try {
         const info = await transporter.sendMail({
-          from: `"Cashbook Pro" <${ENV.SMTP_USER}>`,
+          from: `"CSC CashBook" <${ENV.SMTP_USER.trim()}>`,
           to: formattedEmail,
-          subject: `Your Cashbook Verification Code: ${otp}`,
-          text: `Your Cashbook verification code is: ${otp}. It is valid for 10 minutes.`,
+          subject: `CSC CashBook Verification Code: ${otp}`,
+          text: `Your CSC CashBook verification code is: ${otp}. It is valid for 10 minutes.`,
           html: htmlContent,
         });
         return { success: true, id: info.messageId };
       } catch (err) {
-        console.warn('[SMTP Warning]', (err as Error)?.message);
+        lastError = (err as Error)?.message || 'SMTP delivery failed';
+        console.warn('[SMTP Warning]', lastError);
       }
     }
 
@@ -84,7 +91,7 @@ export class EmailService {
         const response = await resend.emails.send({
           from: ENV.EMAIL_FROM,
           to: [formattedEmail],
-          subject: `Your Cashbook Verification Code: ${otp}`,
+          subject: `CSC CashBook Verification Code: ${otp}`,
           html: htmlContent,
         });
         if (response.error) {
@@ -92,10 +99,10 @@ export class EmailService {
         }
         return { success: true, id: response.data?.id };
       } catch (err) {
-        return { success: false, error: (err as Error)?.message || 'Email delivery failed' };
+        lastError = (err as Error)?.message || 'Email delivery failed';
       }
     }
 
-    return { success: false, error: 'No email transport configured' };
+    return { success: false, error: lastError };
   }
 }

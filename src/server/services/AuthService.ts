@@ -81,6 +81,10 @@ export class AuthService {
 
     const emailResult = await EmailService.sendLoginOtp(formattedEmail, otp);
 
+    if (!emailResult.success && ENV.NODE_ENV === 'production') {
+      throw ApiError.internal(emailResult.error || 'Failed to send verification code email');
+    }
+
     return {
       success: true,
       message: emailResult.success
