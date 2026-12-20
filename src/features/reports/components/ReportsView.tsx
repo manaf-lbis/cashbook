@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { AnimatePresence, motion } from 'framer-motion';
-import { BarChart3, Award, Calendar } from 'lucide-react';
+import { BarChart3, Award } from 'lucide-react';
 import { apiClient } from '@/lib/apiClient';
 import { formatINR, getCurrentMonthISTClient, getTodayISTClient } from '@/lib/format';
 import { PageSkeleton } from '@/components/ui/Skeleton';
@@ -245,40 +245,6 @@ export function ReportsView() {
               </div>
             </div>
           ))}
-        </div>
-      </div>
-
-      {/* Clean Day-Wise List (No Spreadsheet Table) */}
-      <div className="rounded-2xl bg-surface p-5 sm:p-6 shadow-sm ring-1 ring-zinc-950/[0.05] dark:ring-white/[0.07]">
-        <div className="flex items-center gap-2 mb-4">
-          <Calendar className="h-4 w-4 text-zinc-400" />
-          <h2 className="text-sm font-semibold text-zinc-950 dark:text-zinc-50">
-            Daily Summary
-          </h2>
-        </div>
-        <div className="space-y-1.5">
-          {data.dayWiseSeries
-            .slice()
-            .reverse()
-            .filter((d) => d.totalBills > 0)
-            .map((d) => (
-              <div
-                key={d.date}
-                className="flex items-center justify-between rounded-xl px-3.5 py-2.5 hover:bg-muted/60 transition-colors"
-              >
-                <div>
-                  <p className="text-sm font-medium text-zinc-900 dark:text-zinc-100">
-                    {d.formattedDate}
-                  </p>
-                  <p className="text-xs text-zinc-400 font-mono">
-                    {d.totalBills} bills · Avg {formatINR(d.averageBill)}
-                  </p>
-                </div>
-                <span className="font-mono text-sm font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">
-                  {formatINR(d.totalSales)}
-                </span>
-              </div>
-            ))}
         </div>
       </div>
     </div>
