@@ -311,4 +311,22 @@ export class CreditService {
     await credit.save();
     return await this.creditRepo.findById(creditId, 'entries.accountId');
   }
+
+  async hardDeleteCreditParty(creditId: string): Promise<{ deletedId: string; partyName: string }> {
+    const credit = await this.creditRepo.findById(creditId);
+    if (!credit) throw ApiError.notFound('Party record not found');
+
+    this.syncCreditTotals(credit);
+    if (credit.balanceDue !== 0) {
+      throw ApiError.badRequest(
+        'Only settled parties with a ₹0 balance can be permanently deleted.'
+      );
+    }
+
+    await this.creditRepo.delete(creditId);
+    return {
+      deletedId: creditId,
+      partyName: credit.partyName,
+    };
+  }
 }

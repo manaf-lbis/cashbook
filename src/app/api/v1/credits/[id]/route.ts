@@ -11,3 +11,11 @@ export const GET = withApiHandler(
     return ok(credit);
   }
 );
+
+export const DELETE = withApiHandler(
+  { auth: true, objectIdParams: ['id'] },
+  async ({ params }) => {
+    const deleted = await service.hardDeleteCreditParty(params.id);
+    return ok(deleted, 'Party and all entries permanently deleted');
+  }
+);

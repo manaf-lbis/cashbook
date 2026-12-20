@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { motion } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
 import dayjs from 'dayjs';
 import utc from 'dayjs/plugin/utc';
 import timezone from 'dayjs/plugin/timezone';
@@ -91,6 +91,27 @@ export function PaymentsView() {
 
   const [editAmount, setEditAmount] = useState('');
   const [editRemarks, setEditRemarks] = useState('');
+  const [contextMenu, setContextMenu] = useState<{
+    party: PartyRecord;
+    x: number;
+    y: number;
+  } | null>(null);
+
+  useEffect(() => {
+    if (!contextMenu) return;
+    const close = () => setContextMenu(null);
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') close();
+    };
+    window.addEventListener('mousedown', close);
+    window.addEventListener('scroll', close, true);
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      window.removeEventListener('mousedown', close);
+      window.removeEventListener('scroll', close, true);
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [contextMenu]);
 
   const { data, isLoading } = useQuery({
     queryKey: ['payments', 'credits'],
@@ -415,6 +436,21 @@ export function PaymentsView() {
     },
   });
 
+  const deletePartyMutation = useMutation({
+    mutationFn: (creditId: string) => apiClient.delete(`/api/v1/credits/${creditId}`),
+    onSuccess: (_res, creditId) => {
+      showToast('Party and all entries permanently deleted');
+      if (selectedId === creditId) {
+        setSelectedId('');
+      }
+      queryClient.invalidateQueries({ queryKey: ['payments'] });
+      queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+      queryClient.invalidateQueries({ queryKey: ['reconciliation'] });
+    },
+    onError: (err) =>
+      showToast(err instanceof Error ? err.message : 'Failed to delete party', 'error'),
+  });
+
   if (isLoading || !data) {
     return (
       <div className="p-6">
@@ -603,6 +639,10 @@ export function PaymentsView() {
                     onClick={() => {
                       setSelectedId(p._id);
                       setMobileTab('ledger');
+                    }}
+                    onContextMenu={(e) => {
+                      e.preventDefault();
+                      setContextMenu({ party: p, x: e.clientX, y: e.clientY });
                     }}
                     className={`relative w-full rounded-2xl px-3.5 py-3 flex items-center justify-between gap-3 text-left transition-colors cursor-pointer ${
                       selected ? '' : 'hover:bg-canvas/80'
@@ -1087,6 +1127,66 @@ export function PaymentsView() {
           </div>
         </form>
       </Modal>
+
+      <AnimatePresence>
+        {contextMenu && (
+          <motion.div
+            initial={{ opacity: 0, scale: 0.96 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0, scale: 0.96 }}
+            transition={{ duration: 0.12 }}
+            onMouseDown={(e) => e.stopPropagation()}
+            style={{
+              left: Math.min(contextMenu.x, typeof window !== 'undefined' ? window.innerWidth - 250 : contextMenu.x),
+              top: Math.min(contextMenu.y, typeof window !== 'undefined' ? window.innerHeight - 130 : contextMenu.y),
+            }}
+            className="fixed z-50 w-60 rounded-2xl bg-surface p-1.5 shadow-xl ring-1 ring-zinc-950/10 dark:ring-white/10"
+            role="menu"
+          >
+            <div className="px-3 py-2 border-b border-zinc-200/60 dark:border-zinc-800/60">
+              <p className="text-xs font-bold text-zinc-950 dark:text-zinc-50 truncate">
+                {contextMenu.party.partyName}
+              </p>
+              <p className="text-[11px] font-mono text-zinc-500 dark:text-zinc-400">
+                {contextMenu.party.balanceDue === 0
+                  ? 'Settled (₹0)'
+                  : `Balance: ${formatINR(Math.abs(contextMenu.party.balanceDue))}`}
+              </p>
+            </div>
+            <button
+              type="button"
+              role="menuitem"
+              disabled={contextMenu.party.balanceDue !== 0 || deletePartyMutation.isPending}
+              onClick={async () => {
+                const target = contextMenu.party;
+                setContextMenu(null);
+                if (target.balanceDue !== 0) return;
+                const activeCount = target.entries.filter((e) => !e.isDeleted).length;
+                const ok = await confirmDialog({
+                  title: `Delete "${target.partyName}" permanently?`,
+                  description: `This will permanently delete this party and all ${activeCount} ledger entries from the database. This cannot be undone.`,
+                  confirmLabel: 'Delete Permanently',
+                  variant: 'danger',
+                });
+                if (ok) {
+                  deletePartyMutation.mutate(target._id);
+                }
+              }}
+              className="mt-1 flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-xs font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-500/10 disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer transition-colors"
+            >
+              <Trash2 className="h-3.5 w-3.5 shrink-0" />
+              <div>
+                <p>Delete Party &amp; All Entries</p>
+                {contextMenu.party.balanceDue !== 0 && (
+                  <p className="text-[10px] font-normal text-zinc-500 dark:text-zinc-400">
+                    Allowed only when balance is ₹0
+                  </p>
+                )}
+              </div>
+            </button>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
