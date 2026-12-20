@@ -57,6 +57,7 @@ interface PartyRecord {
   balanceDue: number;
   status: 'ACTIVE' | 'SETTLED';
   updatedAt: string;
+  entryCount?: number;
   entries: PaymentEntry[];
 }
 
@@ -178,9 +179,22 @@ export function PaymentsView() {
 
   const selectedParty = filteredParties.find((p) => p._id === selectedId) || data?.credits[0];
 
+  const { data: selectedPartyDetail } = useQuery({
+    queryKey: ['payments', 'party', selectedParty?._id],
+    enabled: !!selectedParty?._id,
+    queryFn: () =>
+      apiClient.get<PartyRecord>(
+        `/api/v1/credits/${selectedParty!._id}?limit=150`
+      ),
+  });
+
   const allDescEntries = useMemo(() => {
+    const sourceEntries =
+      selectedPartyDetail?._id === selectedParty?._id
+        ? selectedPartyDetail?.entries || []
+        : selectedParty?.entries || [];
     if (!selectedParty) return [];
-    const active = (selectedParty.entries || [])
+    const active = sourceEntries
       .filter((e) => !e.isDeleted)
       .slice()
       .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
@@ -192,7 +206,7 @@ export function PaymentsView() {
     });
 
     return withBalance.slice().reverse();
-  }, [selectedParty]);
+  }, [selectedParty, selectedPartyDetail]);
 
   const visibleEntries = useMemo(
     () => allDescEntries.slice(0, visibleEntryLimit),
@@ -1161,7 +1175,8 @@ export function PaymentsView() {
                 const target = contextMenu.party;
                 setContextMenu(null);
                 if (target.balanceDue !== 0) return;
-                const activeCount = target.entries.filter((e) => !e.isDeleted).length;
+                const activeCount =
+                  target.entryCount ?? target.entries.filter((e) => !e.isDeleted).length;
                 const ok = await confirmDialog({
                   title: `Delete "${target.partyName}" permanently?`,
                   description: `This will permanently delete this party and all ${activeCount} ledger entries from the database. This cannot be undone.`,

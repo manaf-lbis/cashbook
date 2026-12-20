@@ -6,8 +6,11 @@ const service = new CreditService();
 
 export const GET = withApiHandler(
   { auth: true, objectIdParams: ['id'] },
-  async ({ params }) => {
-    const credit = await service.getCreditById(params.id);
+  async ({ req, params }) => {
+    const { searchParams } = new URL(req.url);
+    const limit = Number(searchParams.get('limit') || 50);
+    const skip = Number(searchParams.get('skip') || 0);
+    const credit = await service.getCreditById(params.id, { limit, skip });
     return ok(credit);
   }
 );

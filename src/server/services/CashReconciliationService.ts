@@ -9,6 +9,7 @@ import {
 import { DayBookEntryModel } from '@/server/models/DayBookEntry';
 import { ExpenseModel } from '@/server/models/Expense';
 import { CreditModel } from '@/server/models/Credit';
+import { CreditEntryModel } from '@/server/models/CreditEntry';
 import { CreditTransactionType } from '@/shared/constants/enums';
 import { getStartOfDayIST, getEndOfDayIST, getTodayIST, TIMEZONE } from '@/server/utils/dateUtils';
 import { ApiError } from '@/server/utils/ApiError';
@@ -105,14 +106,14 @@ export class CashReconciliationService {
       ],
     };
     const creditMatch: Record<string, unknown> = {
-      'entries.date': { $gte: startOfDay, $lte: endOfDay },
-      'entries.isDeleted': { $ne: true },
+      date: { $gte: startOfDay, $lte: endOfDay },
+      isDeleted: { $ne: true },
     };
 
     if (closedAtCutoff) {
       salesMatch.afterClosing = { $ne: true };
       expenseMatch.afterClosing = { $ne: true };
-      creditMatch['entries.afterClosing'] = { $ne: true };
+      creditMatch.afterClosing = { $ne: true };
     }
 
     const [salesAgg, expensesAgg, creditsAgg] = await Promise.all([
@@ -124,10 +125,9 @@ export class CashReconciliationService {
         { $match: expenseMatch },
         { $group: { _id: null, total: { $sum: '$amount' } } },
       ]),
-      CreditModel.aggregate([
-        { $unwind: '$entries' },
+      CreditEntryModel.aggregate([
         { $match: creditMatch },
-        { $group: { _id: '$entries.type', total: { $sum: '$entries.amount' } } },
+        { $group: { _id: '$type', total: { $sum: '$amount' } } },
       ]),
     ]);
 
@@ -436,22 +436,14 @@ export class CashReconciliationService {
         { $match: { isDeleted: { $ne: true }, ...afterClosingOrDate } },
         { $group: { _id: null, total: { $sum: '$amount' } } },
       ]),
-      CreditModel.aggregate([
-        { $unwind: '$entries' },
+      CreditEntryModel.aggregate([
         {
           $match: {
-            'entries.isDeleted': { $ne: true },
-            ...(cutoffDate
-              ? {
-                  $or: [
-                    { 'entries.date': dateRange },
-                    { 'entries.afterClosing': true, 'entries.date': { $lte: upperBound } },
-                  ],
-                }
-              : { 'entries.date': dateRange }),
+            isDeleted: { $ne: true },
+            ...afterClosingOrDate,
           },
         },
-        { $group: { _id: '$entries.type', total: { $sum: '$entries.amount' } } },
+        { $group: { _id: '$type', total: { $sum: '$amount' } } },
       ]),
     ]);
 

@@ -4,6 +4,9 @@ const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
   serverExternalPackages: ['mongoose', 'bcryptjs', 'nodemailer'],
+  experimental: {
+    optimizePackageImports: ['lucide-react', 'framer-motion', 'dayjs'],
+  },
   async headers() {
     return [
       {

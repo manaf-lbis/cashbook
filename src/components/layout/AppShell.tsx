@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -18,7 +18,7 @@ import {
   Keyboard,
 } from 'lucide-react';
 import { apiClient } from '@/lib/apiClient';
-import { formatDate, getTodayISTClient } from '@/lib/format';
+import { formatDate, getCurrentMonthISTClient, getTodayISTClient } from '@/lib/format';
 import { useToast, useTheme } from '@/components/providers/Providers';
 import { Modal } from '@/components/ui/Modal';
 import { SyncStatusBanner } from '@/components/providers/NetworkSyncProvider';
@@ -90,7 +90,63 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     }
   };
 
-  const todayLabel = formatDate(getTodayISTClient(), 'ddd, DD MMM YYYY');
+  const todayStr = getTodayISTClient();
+  const currentMonthKey = getCurrentMonthISTClient();
+  const currentYear = Number(currentMonthKey.split('-')[0]);
+  const todayLabel = formatDate(todayStr, 'ddd, DD MMM YYYY');
+
+  const prefetchRouteData = useCallback(
+    (href: string) => {
+      if (href === '/') {
+        void queryClient.prefetchQuery({
+          queryKey: ['dashboard'],
+          queryFn: () => apiClient.get('/api/v1/dashboard'),
+        });
+        void queryClient.prefetchQuery({
+          queryKey: ['reconciliation', 'home'],
+          queryFn: () => apiClient.get('/api/v1/reconciliation?days=6'),
+        });
+      } else if (href === '/daybook') {
+        void queryClient.prefetchQuery({
+          queryKey: ['daybook', 'months', currentYear],
+          queryFn: () => apiClient.get(`/api/v1/daybook/months?year=${currentYear}`),
+        });
+        void queryClient.prefetchQuery({
+          queryKey: ['daybook', 'billers', currentMonthKey],
+          queryFn: () => apiClient.get(`/api/v1/daybook/billers?monthKey=${currentMonthKey}`),
+        });
+      } else if (href === '/payments') {
+        void queryClient.prefetchQuery({
+          queryKey: ['payments', 'credits'],
+          queryFn: () => apiClient.get('/api/v1/credits'),
+        });
+      } else if (href === '/expenses') {
+        void queryClient.prefetchQuery({
+          queryKey: ['expenses-book', currentMonthKey, currentYear, '', 'ALL', ''],
+          queryFn: () =>
+            apiClient.get(
+              `/api/v1/reconciliation/expenses?monthKey=${currentMonthKey}&year=${currentYear}`
+            ),
+        });
+      } else if (href === '/reconciliation') {
+        void queryClient.prefetchQuery({
+          queryKey: ['reconciliation', todayStr],
+          queryFn: () => apiClient.get(`/api/v1/reconciliation?date=${todayStr}&days=14`),
+        });
+      }
+    },
+    [queryClient, currentMonthKey, currentYear, todayStr]
+  );
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      prefetchRouteData('/daybook');
+      prefetchRouteData('/payments');
+      prefetchRouteData('/expenses');
+      prefetchRouteData('/reconciliation');
+    }, 1400);
+    return () => window.clearTimeout(timer);
+  }, [prefetchRouteData]);
   const isFullHeightSplit =
     pathname === '/daybook' ||
     pathname === '/payments' ||
@@ -134,6 +190,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <Link
                 key={item.href}
                 href={item.href}
+                onMouseEnter={() => prefetchRouteData(item.href)}
+                onFocus={() => prefetchRouteData(item.href)}
+                onTouchStart={() => prefetchRouteData(item.href)}
                 aria-current={active ? 'page' : undefined}
                 className={`relative flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-[13px] font-medium transition-colors cursor-pointer ${
                   active
@@ -299,6 +358,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <Link
                 key={item.href}
                 href={item.href}
+                onMouseEnter={() => prefetchRouteData(item.href)}
+                onFocus={() => prefetchRouteData(item.href)}
+                onTouchStart={() => prefetchRouteData(item.href)}
                 aria-current={active ? 'page' : undefined}
                 className={`relative flex min-h-[48px] flex-col items-center justify-center gap-1 rounded-xl text-[11px] font-medium transition-colors cursor-pointer ${
                   active

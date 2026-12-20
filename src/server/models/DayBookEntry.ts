@@ -71,6 +71,7 @@ const DayBookEntrySchema = new Schema<IDayBookEntry>(
 );
 
 DayBookEntrySchema.index({ monthKey: 1, billerId: 1 });
+DayBookEntrySchema.index({ billerId: 1, monthKey: 1, isDeleted: 1, date: -1, createdAt: -1 });
 DayBookEntrySchema.index({ date: -1 });
 DayBookEntrySchema.index({ date: 1, isDeleted: 1 });
 DayBookEntrySchema.index({ billerId: 1, date: -1, isDeleted: 1 });
