@@ -29,7 +29,7 @@ import { Alert } from '@/components/ui/Alert';
 import { RollingNumber } from '@/components/ui/RollingNumber';
 import { Modal } from '@/components/ui/Modal';
 import { Input } from '@/components/ui/Input';
-import { PageSkeleton } from '@/components/ui/Skeleton';
+import { PageSkeleton, LedgerSkeleton } from '@/components/ui/Skeleton';
 
 dayjs.extend(utc);
 dayjs.extend(timezone);
@@ -177,9 +177,9 @@ export function PaymentsView() {
   }, []);
   const partiesSentinelRef = useInfiniteScroll(loadMoreParties, hasMoreParties);
 
-  const selectedParty = filteredParties.find((p) => p._id === selectedId) || data?.credits[0];
+  const selectedParty = filteredParties.find((p) => p._id === selectedId) || filteredParties[0];
 
-  const { data: selectedPartyDetail } = useQuery({
+  const { data: selectedPartyDetail, isLoading: partyDetailLoading } = useQuery({
     queryKey: ['payments', 'party', selectedParty?._id],
     enabled: !!selectedParty?._id,
     queryFn: () =>
@@ -760,7 +760,9 @@ export function PaymentsView() {
               </div>
 
               <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-3 sm:px-5 py-2.5 space-y-2.5">
-                {groupedEntries.length === 0 ? (
+                {partyDetailLoading ? (
+                  <LedgerSkeleton rows={6} />
+                ) : groupedEntries.length === 0 ? (
                   <div className="py-20 text-center text-xs text-zinc-400 flex flex-col items-center gap-2">
                     <Users className="h-6 w-6 text-zinc-400" />
                     <span>No entries yet for {selectedParty.partyName}.</span>

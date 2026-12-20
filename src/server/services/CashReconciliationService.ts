@@ -258,7 +258,40 @@ export class CashReconciliationService {
    * Builds a real-time LiveDailyLogDTO by combining the stored opening/override
    * with live aggregated Sales and Expenses, and syncs cached snapshot fields.
    */
-  static async buildLiveLog(doc: IDailyCashLog): Promise<LiveDailyLogDTO> {
+  static async buildLiveLog(
+    doc: Pick<
+      IDailyCashLog,
+      | 'logId'
+      | 'date'
+      | 'isOpened'
+      | 'openedAt'
+      | 'isClosed'
+      | 'closedAt'
+      | 'openingSplit'
+      | 'openingSplitItems'
+      | 'openingBalance'
+      | 'expectedOpeningBalance'
+      | 'openingVariance'
+      | 'closingSplit'
+      | 'closingSplitItems'
+      | 'actualClosingBalance'
+      | 'variance'
+      | 'closedSnapshot'
+      | 'isOpeningManual'
+      | 'isClosingOverridden'
+      | 'closingOverrideAmount'
+      | 'overrideNotes'
+      | 'cachedSales'
+      | 'cachedPaymentsGiven'
+      | 'cachedPaymentsGot'
+      | 'cachedPaymentsNet'
+      | 'cachedExpenses'
+      | 'cachedNetBalance'
+      | 'expectedClosingCash'
+      | 'cachedClosingCash'
+      | 'overrideHistory'
+    > & { _id: { toString(): string } }
+  ): Promise<LiveDailyLogDTO> {
     const todayStr = getTodayIST();
     if (doc.isClosed && doc.closedSnapshot) {
       const snap = doc.closedSnapshot;
@@ -294,6 +327,49 @@ export class CashReconciliationService {
         totalExpenses: snap.totalExpenses,
         netBalance: snap.totalSales + snap.paymentsNet - snap.totalExpenses,
         closingCash: snap.actualClosingBalance,
+        overrideHistory: (doc.overrideHistory || []).map((h) => ({
+          editedAt: new Date(h.editedAt).toISOString(),
+          field: h.field,
+          previousValue: h.previousValue,
+          newValue: h.newValue,
+          reason: h.reason,
+        })),
+      };
+    }
+
+    if (doc.date < todayStr && doc.cachedClosingCash !== undefined && doc.cachedSales !== undefined) {
+      const cachedNet = doc.cachedNetBalance ?? 0;
+      const computedClosing = doc.openingBalance + cachedNet;
+      return {
+        _id: doc._id.toString(),
+        logId: doc.logId,
+        date: doc.date,
+        isOpened: !!doc.isOpened,
+        openedAt: doc.openedAt ? new Date(doc.openedAt).toISOString() : undefined,
+        isClosed: !!doc.isClosed,
+        closedAt: doc.closedAt ? new Date(doc.closedAt).toISOString() : undefined,
+        dayStatus: this.computeDayStatus(doc, todayStr),
+        openingSplit: doc.openingSplit || { bank: 0, hand: doc.openingBalance, wallet: 0, other: 0 },
+        openingSplitItems: doc.openingSplitItems || [],
+        openingBalance: doc.openingBalance,
+        expectedOpeningBalance: doc.expectedOpeningBalance,
+        openingVariance: doc.openingVariance,
+        closingSplit: doc.closingSplit || { bank: 0, hand: 0, wallet: 0, other: 0 },
+        closingSplitItems: doc.closingSplitItems || [],
+        expectedClosingCash: doc.expectedClosingCash ?? computedClosing,
+        actualClosingBalance: doc.actualClosingBalance,
+        variance: doc.variance,
+        isOpeningManual: doc.isOpeningManual,
+        isClosingOverridden: doc.isClosingOverridden,
+        closingOverrideAmount: doc.closingOverrideAmount,
+        overrideNotes: doc.overrideNotes,
+        totalSales: doc.cachedSales,
+        paymentsGiven: doc.cachedPaymentsGiven ?? 0,
+        paymentsGot: doc.cachedPaymentsGot ?? 0,
+        paymentsNet: doc.cachedPaymentsNet ?? 0,
+        totalExpenses: doc.cachedExpenses ?? 0,
+        netBalance: cachedNet,
+        closingCash: doc.cachedClosingCash,
         overrideHistory: (doc.overrideHistory || []).map((h) => ({
           editedAt: new Date(h.editedAt).toISOString(),
           field: h.field,
@@ -845,7 +921,7 @@ export class CashReconciliationService {
 
     const [expenses, historyDocs, allCredits] = await Promise.all([
       this.listExpensesForDate(targetDate),
-      DailyCashLogModel.find().sort({ date: -1 }).limit(historyLimit).exec(),
+      DailyCashLogModel.find().sort({ date: -1 }).limit(historyLimit).lean(),
       CreditModel.find({}, 'balanceDue').lean(),
     ]);
 

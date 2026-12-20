@@ -133,6 +133,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           queryKey: ['reconciliation', todayStr],
           queryFn: () => apiClient.get(`/api/v1/reconciliation?date=${todayStr}&days=14`),
         });
+      } else if (href === '/reports') {
+        const startOfMonth = `${currentMonthKey}-01`;
+        void queryClient.prefetchQuery({
+          queryKey: ['reports', 'sales', startOfMonth, todayStr],
+          queryFn: () =>
+            apiClient.get(`/api/v1/reports/sales?startDate=${startOfMonth}&endDate=${todayStr}`),
+        });
       }
     },
     [queryClient, currentMonthKey, currentYear, todayStr]
@@ -144,6 +151,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       prefetchRouteData('/payments');
       prefetchRouteData('/expenses');
       prefetchRouteData('/reconciliation');
+      prefetchRouteData('/reports');
     }, 1400);
     return () => window.clearTimeout(timer);
   }, [prefetchRouteData]);

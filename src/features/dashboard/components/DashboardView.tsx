@@ -24,7 +24,7 @@ import {
   X,
 } from 'lucide-react';
 import { apiClient, ApiClientError } from '@/lib/apiClient';
-import { formatDate, formatINR, getTodayISTClient } from '@/lib/format';
+import { formatDate, formatINR, getCurrentMonthISTClient, getTodayISTClient } from '@/lib/format';
 import { useToast } from '@/components/providers/Providers';
 import { PageSkeleton } from '@/components/ui/Skeleton';
 import { Button } from '@/components/ui/Button';
@@ -163,18 +163,20 @@ export function DashboardView() {
     queryFn: () => apiClient.get<AccountItem[]>('/api/v1/accounts'),
   });
 
+  const currentMonthKey = getCurrentMonthISTClient();
+
   const { data: billersCheck } = useQuery({
-    queryKey: ['daybook', 'billers', 'onboarding'],
+    queryKey: ['daybook', 'billers', currentMonthKey],
     queryFn: () =>
       apiClient.get<{
         totalMonthSales: number;
         totalMonthBills: number;
         billers: Array<{ _id: string }>;
-      }>('/api/v1/daybook/billers'),
+      }>(`/api/v1/daybook/billers?monthKey=${currentMonthKey}`),
   });
 
   const { data: creditsCheck } = useQuery({
-    queryKey: ['payments', 'onboarding'],
+    queryKey: ['payments', 'credits'],
     queryFn: () =>
       apiClient.get<{ credits: Array<{ _id: string }> }>('/api/v1/credits'),
   });
