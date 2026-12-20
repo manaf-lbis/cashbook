@@ -11,10 +11,10 @@
 }
 
 .dark {
-  --bg-canvas: #09090b;
-  --bg-surface: #111114;
-  --bg-muted: #18181b;
-  --border-color: #27272a;
+  --bg-canvas: #181a1f;
+  --bg-surface: #21242b;
+  --bg-muted: #2c303a;
+  --border-color: #323743;
   color-scheme: dark;
 }
 

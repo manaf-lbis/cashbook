@@ -3,6 +3,7 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
+import { motion } from 'framer-motion';
 import dayjs from 'dayjs';
 import utc from 'dayjs/plugin/utc';
 import timezone from 'dayjs/plugin/timezone';
@@ -18,9 +19,11 @@ import {
   CheckCircle2,
   AlertTriangle,
   ChevronRight,
+  Scale,
 } from 'lucide-react';
 import { apiClient } from '@/lib/apiClient';
 import { formatINR, getTodayISTClient } from '@/lib/format';
+import { useMobileTabHistory } from '@/hooks/useMobileTabHistory';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import { EmptyState } from '@/components/ui/EmptyState';
@@ -70,7 +73,7 @@ interface DailyLogItem {
 function StatusPill({ status }: { status: DayLifecycleStatus }) {
   if (status === 'CLOSED') {
     return (
-      <span className="inline-flex items-center gap-1 rounded-full bg-zinc-100 dark:bg-zinc-800 px-2.5 py-0.5 text-[11px] font-semibold text-zinc-700 dark:text-zinc-300">
+      <span className="inline-flex items-center gap-1 rounded-full bg-zinc-200/70 dark:bg-zinc-700/60 px-2.5 py-0.5 text-[11px] font-semibold text-zinc-700 dark:text-zinc-200">
         <CheckCircle2 className="h-3 w-3 text-emerald-500" />
         Closed
       </span>
@@ -116,7 +119,7 @@ export function AuditLogsView() {
   const [filter, setFilter] = useState<'ALL' | DayLifecycleStatus>('ALL');
   const [dateFilter, setDateFilter] = useState<string>('');
   const [selectedLogId, setSelectedLogId] = useState<string>('');
-  const [mobileShowDetail, setMobileShowDetail] = useState(false);
+  const [mobileView, setMobileView] = useMobileTabHistory<'list' | 'detail'>('list');
 
   useEffect(() => {
     setTodayStr(getTodayISTClient());
@@ -159,11 +162,7 @@ export function AuditLogsView() {
   }, [data?.history]);
 
   if (!todayStr || isLoading || !data) {
-    return (
-      <div className="p-6">
-        <PageSkeleton />
-      </div>
-    );
+    return <PageSkeleton />;
   }
 
   const activeLog = filteredLogs.find((l) => l._id === selectedLogId) || filteredLogs[0] || null;
@@ -207,78 +206,90 @@ export function AuditLogsView() {
       : '';
 
   return (
-    <div className="max-w-6xl mx-auto space-y-4 pb-20 lg:pb-6">
-      {/* Sticky Header */}
-      <div className="sticky top-14 z-10 -mx-4 sm:-mx-6 px-4 sm:px-6 py-3 bg-canvas/90 backdrop-blur-xl border-b border-zinc-200/50 dark:border-zinc-800/50 space-y-2.5 lg:space-y-0 lg:flex lg:items-center lg:justify-between lg:gap-3">
-        <div className="flex items-center gap-2 min-w-0">
-          {mobileShowDetail ? (
+    <div className="space-y-4 sm:space-y-5 pb-8">
+      {/* Header & Filter Bar */}
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+        <div className="flex items-center gap-2.5 min-w-0">
+          {mobileView === 'detail' && (
             <Button
               size="sm"
-              variant="ghost"
-              onClick={() => setMobileShowDetail(false)}
-              className="lg:hidden whitespace-nowrap px-2"
+              variant="secondary"
+              onClick={() => setMobileView('list')}
+              className="lg:hidden min-h-[38px] px-3 shrink-0"
             >
               <ArrowLeft className="h-4 w-4" />
               All Days
             </Button>
-          ) : (
-            <Link href="/reconciliation" className="shrink-0">
-              <Button size="sm" variant="ghost" className="whitespace-nowrap px-2">
-                <ArrowLeft className="h-4 w-4" />
-                <span className="hidden sm:inline">Cash-End</span>
-              </Button>
-            </Link>
           )}
-          <div className="flex items-center gap-2 min-w-0">
-            <h1 className="text-base sm:text-lg font-bold tracking-tight text-zinc-950 dark:text-zinc-50 whitespace-nowrap">
-              Daily Audit Logs
-            </h1>
-            <Badge variant="neutral">
-              {filteredLogs.length} {filteredLogs.length === 1 ? 'day' : 'days'}
-            </Badge>
+          <Link
+            href="/reconciliation"
+            className={mobileView === 'detail' ? 'hidden lg:inline-flex shrink-0' : 'shrink-0'}
+          >
+            <Button size="sm" variant="ghost" className="min-h-[38px] px-2.5">
+              <ArrowLeft className="h-4 w-4" />
+              <span className="hidden sm:inline">Cash-End</span>
+            </Button>
+          </Link>
+          <div className="min-w-0">
+            <div className="flex items-center gap-2">
+              <h1 className="text-lg sm:text-xl font-bold tracking-tight text-zinc-950 dark:text-zinc-50 truncate">
+                Daily Audit Logs
+              </h1>
+              <Badge variant="neutral">
+                {filteredLogs.length} {filteredLogs.length === 1 ? 'day' : 'days'}
+              </Badge>
+            </div>
+            <p className="text-xs text-zinc-500 dark:text-zinc-400">
+              Daily opening, sales, expenses, closing counts &amp; discrepancies
+            </p>
           </div>
         </div>
 
-        {/* Filter Bar */}
-        <div className="flex items-center gap-2 overflow-x-auto pb-0.5 lg:pb-0">
-          <input
-            type="date"
-            aria-label="Filter logs by date"
-            value={dateFilter}
-            onChange={(e) => setDateFilter(e.target.value)}
-            className="shrink-0 h-8 rounded-xl bg-surface px-2.5 text-xs font-mono text-zinc-900 dark:text-zinc-100 ring-1 ring-zinc-950/[0.06] dark:ring-white/[0.08] focus:outline-none cursor-pointer"
-          />
-          {dateFilter && (
-            <Button size="sm" variant="ghost" onClick={() => setDateFilter('')} className="shrink-0">
-              Clear
-            </Button>
-          )}
-          {(
-            [
-              { id: 'ALL', label: `All (${counts.total})` },
-              { id: 'CLOSED', label: `Closed (${counts.closed})` },
-              { id: 'DAY_OPENED', label: `Opened (${counts.opened})` },
-              { id: 'NOT_CLOSED', label: `Not Closed (${counts.notClosed})` },
-            ] as const
-          ).map((pill) => (
-            <button
-              key={pill.id}
-              type="button"
-              onClick={() => setFilter(pill.id)}
-              className={`shrink-0 whitespace-nowrap rounded-xl px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
-                filter === pill.id
-                  ? 'bg-emerald-600 text-white shadow-xs'
-                  : 'bg-surface text-zinc-600 dark:text-zinc-300 hover:bg-muted'
-              }`}
-            >
-              {pill.label}
-            </button>
-          ))}
+        {/* Status Pills + Date Filter */}
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-1 rounded-2xl bg-surface p-1 shadow-sm ring-1 ring-zinc-950/[0.04] dark:ring-white/[0.06] w-full sm:w-auto">
+            {(
+              [
+                { id: 'ALL', label: `All (${counts.total})` },
+                { id: 'CLOSED', label: `Closed (${counts.closed})` },
+                { id: 'DAY_OPENED', label: `Opened (${counts.opened})` },
+                { id: 'NOT_CLOSED', label: `Not Closed (${counts.notClosed})` },
+              ] as const
+            ).map((pill) => (
+              <button
+                key={pill.id}
+                type="button"
+                onClick={() => setFilter(pill.id)}
+                className={`whitespace-nowrap rounded-xl px-2.5 sm:px-3 py-1.5 text-[11px] sm:text-xs font-semibold transition-colors cursor-pointer ${
+                  filter === pill.id
+                    ? 'bg-emerald-600 text-white shadow-xs'
+                    : 'text-zinc-600 dark:text-zinc-300 hover:bg-muted'
+                }`}
+              >
+                {pill.label}
+              </button>
+            ))}
+          </div>
+
+          <div className="flex items-center gap-1.5">
+            <input
+              type="date"
+              aria-label="Filter logs by date"
+              value={dateFilter}
+              onChange={(e) => setDateFilter(e.target.value)}
+              className="h-9 rounded-xl bg-surface px-3 text-xs font-mono text-zinc-900 dark:text-zinc-100 ring-1 ring-zinc-950/[0.06] dark:ring-white/[0.08] focus:outline-none cursor-pointer"
+            />
+            {dateFilter && (
+              <Button size="sm" variant="ghost" onClick={() => setDateFilter('')}>
+                Clear
+              </Button>
+            )}
+          </div>
         </div>
       </div>
 
       {filteredLogs.length === 0 ? (
-        <div className="rounded-3xl bg-surface p-10 shadow-sm">
+        <div className="rounded-3xl bg-surface p-10 shadow-sm ring-1 ring-zinc-950/[0.04] dark:ring-white/[0.06]">
           <EmptyState
             icon={<Calendar className="h-5 w-5" />}
             title="No daily audit logs found"
@@ -304,17 +315,17 @@ export function AuditLogsView() {
           />
         </div>
       ) : (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 items-start">
           {/* LEFT MASTER LIST */}
           <div
             className={`${
-              mobileShowDetail ? 'hidden lg:block' : 'block'
-            } lg:col-span-5 rounded-3xl bg-surface shadow-sm ring-1 ring-zinc-950/[0.04] dark:ring-white/[0.06] overflow-hidden`}
+              mobileView === 'detail' ? 'hidden lg:block' : 'block'
+            } lg:col-span-5 rounded-3xl bg-surface p-2.5 shadow-sm ring-1 ring-zinc-950/[0.04] dark:ring-white/[0.06] space-y-1.5`}
           >
-            <div className="px-4 py-3 border-b border-zinc-200/50 dark:border-zinc-800/50 text-xs font-semibold text-zinc-500">
-              Select a day to view audit statement
+            <div className="px-2.5 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+              Select a Day
             </div>
-            <div>
+            <div className="space-y-1.5 max-h-[68vh] overflow-y-auto overscroll-contain pr-0.5">
               {filteredLogs.map((row) => {
                 const selected = activeLog?._id === row._id;
                 const d = dayjs.tz(row.date, IST);
@@ -329,15 +340,20 @@ export function AuditLogsView() {
                     type="button"
                     onClick={() => {
                       setSelectedLogId(row._id);
-                      setMobileShowDetail(true);
+                      setMobileView('detail');
                     }}
-                    className={`w-full px-4 py-3.5 flex items-center justify-between gap-3 text-left border-b border-zinc-200/50 dark:border-zinc-800/50 last:border-b-0 transition-colors cursor-pointer ${
-                      selected
-                        ? 'bg-emerald-500/10 dark:bg-emerald-500/15'
-                        : 'hover:bg-muted/40'
+                    className={`relative w-full rounded-2xl px-3.5 py-3 flex items-center justify-between gap-3 text-left transition-colors cursor-pointer ${
+                      selected ? '' : 'hover:bg-canvas/80'
                     }`}
                   >
-                    <div className="flex items-center gap-3 min-w-0">
+                    {selected && (
+                      <motion.div
+                        layoutId="audit-log-active-pill"
+                        transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                        className="absolute inset-0 rounded-2xl bg-emerald-500/10 dark:bg-emerald-500/15"
+                      />
+                    )}
+                    <div className="relative z-10 flex items-center gap-3 min-w-0">
                       <div className="flex h-10 w-10 shrink-0 flex-col items-center justify-center rounded-2xl bg-canvas font-mono">
                         <span className="text-[9px] font-bold uppercase text-emerald-600 dark:text-emerald-400 leading-none">
                           {d.format('MMM')}
@@ -350,7 +366,7 @@ export function AuditLogsView() {
                         <span className="text-sm font-bold text-zinc-950 dark:text-zinc-50 truncate block">
                           {isToday ? `Today, ${d.format('DD MMM')}` : d.format('ddd, DD MMM YYYY')}
                         </span>
-                        <div className="mt-1 flex items-center gap-1.5">
+                        <div className="mt-1 flex flex-wrap items-center gap-1.5">
                           <StatusPill status={row.dayStatus} />
                           {hasDiff && (
                             <AlertTriangle className="h-3.5 w-3.5 text-amber-500 shrink-0" />
@@ -359,7 +375,7 @@ export function AuditLogsView() {
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-2 shrink-0 text-right">
+                    <div className="relative z-10 flex items-center gap-2 shrink-0 text-right">
                       <div>
                         <p className="text-[10px] text-zinc-400">
                           {row.isClosed ? 'Closed' : 'Closing'}
@@ -380,15 +396,15 @@ export function AuditLogsView() {
           {activeLog && (
             <div
               className={`${
-                mobileShowDetail ? 'block' : 'hidden lg:block'
+                mobileView === 'detail' ? 'block' : 'hidden lg:block'
               } lg:col-span-7 space-y-4`}
             >
               <div className="rounded-3xl bg-surface p-5 sm:p-6 shadow-sm ring-1 ring-zinc-950/[0.04] dark:ring-white/[0.06] space-y-5">
                 {/* Statement Header */}
-                <div className="flex flex-wrap items-start justify-between gap-3 pb-4 border-b border-zinc-200/50 dark:border-zinc-800/50">
-                  <div>
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
-                      <h2 className="text-lg font-bold text-zinc-950 dark:text-zinc-50">
+                      <h2 className="text-base sm:text-lg font-bold text-zinc-950 dark:text-zinc-50">
                         {dayjs.tz(activeLog.date, IST).format('dddd, DD MMM YYYY')}
                       </h2>
                       <StatusPill status={activeLog.dayStatus} />
@@ -405,89 +421,120 @@ export function AuditLogsView() {
                         : 'Not closed yet'}
                     </p>
                   </div>
-                  <span className="rounded-xl bg-canvas px-2.5 py-1 font-mono text-xs text-zinc-500">
+                  <span className="rounded-xl bg-canvas px-2.5 py-1 font-mono text-[11px] text-zinc-500">
                     {activeLog.logId}
                   </span>
                 </div>
 
-                {/* Step-by-Step Cash Statement (Warning icon right near amounts on click) */}
-                <div className="rounded-2xl bg-canvas p-4 space-y-2.5 text-sm">
-                  <div className="flex items-center justify-between py-1">
-                    <span className="text-zinc-600 dark:text-zinc-400">Opening balance</span>
-                    <div className="flex items-center gap-1.5">
-                      {hasOpenDiff && <DiscrepancyInfo message={openTooltip} align="right" />}
-                      <span className="font-mono font-bold text-zinc-950 dark:text-zinc-50 tabular-nums">
-                        {formatINR(activeLog.openingBalance)}
+                {/* Top Cash Outcome Cards */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="rounded-2xl bg-canvas p-4 flex items-center justify-between gap-3">
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-1.5">
+                        <p className="text-[11px] font-semibold text-zinc-500 dark:text-zinc-400">
+                          {activeLog.isClosed ? 'Counted Closing Cash' : 'Current Closing Cash'}
+                        </p>
+                        {hasCloseDiff && <DiscrepancyInfo message={closeTooltip} align="left" />}
+                      </div>
+                      <p className="mt-1 font-mono text-2xl font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">
+                        {formatINR(activeLog.closingCash)}
+                      </p>
+                      <p className="mt-0.5 text-[11px] font-mono text-zinc-400">
+                        Expected {formatINR(activeExpectedCash)}
+                      </p>
+                    </div>
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
+                      <Wallet className="h-5 w-5" />
+                    </span>
+                  </div>
+
+                  {activeLog.isClosed && activeLog.myMoney !== undefined ? (
+                    <div className="rounded-2xl bg-canvas p-4 flex items-center justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="text-[11px] font-semibold text-zinc-500 dark:text-zinc-400">
+                          My Money (After Payments)
+                        </p>
+                        <p className="mt-1 font-mono text-2xl font-bold text-zinc-950 dark:text-zinc-50 tabular-nums">
+                          {formatINR(activeLog.myMoney)}
+                        </p>
+                        <p className="mt-0.5 text-[11px] font-mono text-zinc-400 truncate">
+                          {activeLog.paymentsBookTotal
+                            ? activeLog.paymentsBookTotal > 0
+                              ? `− Payments (${formatINR(activeLog.paymentsBookTotal)})`
+                              : `+ Payments (${formatINR(Math.abs(activeLog.paymentsBookTotal))})`
+                            : 'Payments Net ₹0'}
+                        </p>
+                      </div>
+                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-blue-500/10 text-blue-600 dark:text-blue-400">
+                        <Scale className="h-5 w-5" />
                       </span>
                     </div>
+                  ) : (
+                    <div className="rounded-2xl bg-canvas p-4 flex items-center justify-between gap-3">
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-1.5">
+                          <p className="text-[11px] font-semibold text-zinc-500 dark:text-zinc-400">
+                            Opening Balance
+                          </p>
+                          {hasOpenDiff && <DiscrepancyInfo message={openTooltip} align="left" />}
+                        </div>
+                        <p className="mt-1 font-mono text-2xl font-bold text-zinc-950 dark:text-zinc-50 tabular-nums">
+                          {formatINR(activeLog.openingBalance)}
+                        </p>
+                        <p className="mt-0.5 text-[11px] font-mono text-zinc-400">
+                          Expected {formatINR(activeLog.expectedOpeningBalance ?? activeLog.openingBalance)}
+                        </p>
+                      </div>
+                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-zinc-500/10 text-zinc-500">
+                        <Unlock className="h-5 w-5" />
+                      </span>
+                    </div>
+                  )}
+                </div>
+
+                {/* 4-Chip Movement Strip */}
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                  <div className="rounded-2xl bg-canvas px-3.5 py-3">
+                    <div className="flex items-center gap-1.5">
+                      <span className="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
+                        Opening
+                      </span>
+                      {hasOpenDiff && <DiscrepancyInfo message={openTooltip} align="left" />}
+                    </div>
+                    <p className="mt-1 font-mono text-sm font-bold text-zinc-950 dark:text-zinc-50 tabular-nums truncate">
+                      {formatINR(activeLog.openingBalance)}
+                    </p>
                   </div>
-                  <div className="flex items-center justify-between py-1">
-                    <span className="text-zinc-600 dark:text-zinc-400">+ Daybook sales</span>
-                    <span className="font-mono font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">
+                  <div className="rounded-2xl bg-canvas px-3.5 py-3">
+                    <p className="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
+                      + Day Book
+                    </p>
+                    <p className="mt-1 font-mono text-sm font-bold text-emerald-600 dark:text-emerald-400 tabular-nums truncate">
                       +{formatINR(activeLog.totalSales)}
-                    </span>
+                    </p>
                   </div>
-                  <div className="flex items-center justify-between py-1">
-                    <span className="text-zinc-600 dark:text-zinc-400">
-                      ± Today payments (Got − Gave)
-                    </span>
-                    <span
-                      className={`font-mono font-bold tabular-nums ${
+                  <div className="rounded-2xl bg-canvas px-3.5 py-3">
+                    <p className="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
+                      ± Payments
+                    </p>
+                    <p
+                      className={`mt-1 font-mono text-sm font-bold tabular-nums truncate ${
                         (activeLog.paymentsNet || 0) >= 0
                           ? 'text-emerald-600 dark:text-emerald-400'
                           : 'text-rose-600 dark:text-rose-400'
                       }`}
                     >
                       {formatDiff(activeLog.paymentsNet || 0)}
-                    </span>
+                    </p>
                   </div>
-                  <div className="flex items-center justify-between py-1">
-                    <span className="text-zinc-600 dark:text-zinc-400">− Day expenses</span>
-                    <span className="font-mono font-bold text-rose-600 dark:text-rose-400 tabular-nums">
+                  <div className="rounded-2xl bg-canvas px-3.5 py-3">
+                    <p className="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
+                      − Expenses
+                    </p>
+                    <p className="mt-1 font-mono text-sm font-bold text-rose-600 dark:text-rose-400 tabular-nums truncate">
                       -{formatINR(activeLog.totalExpenses)}
-                    </span>
+                    </p>
                   </div>
-                  <div className="flex items-center justify-between pt-2.5 border-t border-zinc-200/70 dark:border-zinc-800/70">
-                    <span className="font-semibold text-zinc-900 dark:text-zinc-100">
-                      Expected cash
-                    </span>
-                    <span className="font-mono font-bold text-zinc-950 dark:text-zinc-50 tabular-nums">
-                      {formatINR(activeExpectedCash)}
-                    </span>
-                  </div>
-                  <div className="flex items-center justify-between pt-2 border-t border-zinc-200/70 dark:border-zinc-800/70">
-                    <span className="font-bold text-zinc-950 dark:text-zinc-50">
-                      {activeLog.isClosed ? 'Counted closing cash' : 'Current closing cash'}
-                    </span>
-                    <div className="flex items-center gap-1.5">
-                      {hasCloseDiff && <DiscrepancyInfo message={closeTooltip} align="right" />}
-                      <span className="font-mono text-base font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">
-                        {formatINR(activeLog.closingCash)}
-                      </span>
-                    </div>
-                  </div>
-
-                  {/* MY MONEY — Shown ONLY AFTER Day Closing */}
-                  {activeLog.isClosed && activeLog.myMoney !== undefined && (
-                    <div className="mt-2 pt-2.5 border-t border-zinc-200/70 dark:border-zinc-800/70 flex items-center justify-between">
-                      <div>
-                        <span className="font-bold text-emerald-700 dark:text-emerald-300">
-                          My Money
-                        </span>
-                        <p className="text-[11px] text-zinc-500">
-                          Closing ({formatINR(activeLog.closingCash)})
-                          {activeLog.paymentsBookTotal
-                            ? activeLog.paymentsBookTotal > 0
-                              ? ` − Payments Book (${formatINR(activeLog.paymentsBookTotal)})`
-                              : ` + Payments Book (${formatINR(Math.abs(activeLog.paymentsBookTotal))})`
-                            : ' · Payments Book ₹0'}
-                        </p>
-                      </div>
-                      <span className="font-mono text-base font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">
-                        {formatINR(activeLog.myMoney)}
-                      </span>
-                    </div>
-                  )}
                 </div>
 
                 {/* Account Split-Up Comparison */}
@@ -513,11 +560,11 @@ export function AuditLogsView() {
                             key={`open-${item.label}-${i}`}
                             className="flex items-center justify-between rounded-xl bg-surface px-3 py-2 text-xs"
                           >
-                            <span className="inline-flex items-center gap-2 font-medium text-zinc-800 dark:text-zinc-200">
+                            <span className="inline-flex items-center gap-2 font-medium text-zinc-800 dark:text-zinc-200 truncate">
                               {CAT_ICON[item.category]}
-                              {item.label}
+                              <span className="truncate">{item.label}</span>
                             </span>
-                            <span className="font-mono font-bold text-zinc-950 dark:text-zinc-50">
+                            <span className="font-mono font-bold text-zinc-950 dark:text-zinc-50 shrink-0 ml-2">
                               {formatINR(item.amount)}
                             </span>
                           </div>
@@ -553,11 +600,11 @@ export function AuditLogsView() {
                             key={`close-${item.label}-${i}`}
                             className="flex items-center justify-between rounded-xl bg-surface px-3 py-2 text-xs"
                           >
-                            <span className="inline-flex items-center gap-2 font-medium text-zinc-800 dark:text-zinc-200">
+                            <span className="inline-flex items-center gap-2 font-medium text-zinc-800 dark:text-zinc-200 truncate">
                               {CAT_ICON[item.category]}
-                              {item.label}
+                              <span className="truncate">{item.label}</span>
                             </span>
-                            <span className="font-mono font-bold text-zinc-950 dark:text-zinc-50">
+                            <span className="font-mono font-bold text-zinc-950 dark:text-zinc-50 shrink-0 ml-2">
                               {formatINR(item.amount)}
                             </span>
                           </div>
@@ -568,7 +615,7 @@ export function AuditLogsView() {
                 </div>
 
                 {activeLog.overrideNotes && (
-                  <p className="text-xs text-zinc-500">
+                  <p className="text-xs text-zinc-500 rounded-2xl bg-canvas px-4 py-2.5">
                     Notes:{' '}
                     <span className="text-zinc-800 dark:text-zinc-200">
                       {activeLog.overrideNotes}
