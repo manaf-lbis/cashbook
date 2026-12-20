@@ -9,6 +9,7 @@ import { useToast, useTheme } from '@/components/providers/Providers';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Alert } from '@/components/ui/Alert';
+import { BrandMark } from '@/components/ui/BrandMark';
 
 export function LoginView() {
   const router = useRouter();
@@ -113,9 +114,7 @@ export function LoginView() {
 
       <div className="w-full max-w-[400px] rounded-2xl border border-border bg-surface p-6 sm:p-8 shadow-xl shadow-zinc-950/[0.04] dark:shadow-none">
         <div className="flex items-center gap-3 mb-7">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-600 text-xs font-extrabold tracking-wide text-white shadow-sm">
-            CSC
-          </div>
+          <BrandMark size="md" className="h-10 w-10" />
           <div>
             <h1 className="text-lg font-bold tracking-tight text-zinc-950 dark:text-zinc-50">
               CSC CashBook

@@ -1,4 +1,5 @@
 import React from 'react';
+import { BrandLoadingScreen } from './BrandMark';
 
 export function Skeleton({ className = '' }: { className?: string }) {
   return <div className={`rounded-2xl skeleton-shimmer ${className}`} />;
@@ -25,23 +26,14 @@ export function LedgerSkeleton({ rows = 5 }: { rows?: number }) {
 
 export function PageSkeleton() {
   return (
-    <div className="space-y-5 animate-pulse" aria-busy="true" aria-label="Loading page">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="space-y-2">
-          <Skeleton className="h-7 w-44 rounded-xl" />
-          <Skeleton className="h-3.5 w-64 rounded-lg" />
-        </div>
-        <div className="flex gap-2">
-          <Skeleton className="h-10 w-28 rounded-xl" />
-          <Skeleton className="h-10 w-24 rounded-xl" />
-        </div>
+    <div className="space-y-5" aria-busy="true" aria-label="Loading page">
+      <BrandLoadingScreen />
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 animate-pulse">
+        <Skeleton className="h-32 rounded-3xl" />
+        <Skeleton className="h-32 rounded-3xl" />
+        <Skeleton className="h-32 rounded-3xl hidden lg:block" />
       </div>
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-        <Skeleton className="h-36 rounded-3xl" />
-        <Skeleton className="h-36 rounded-3xl" />
-        <Skeleton className="h-36 rounded-3xl hidden lg:block" />
-      </div>
-      <Skeleton className="h-72 rounded-3xl" />
+      <Skeleton className="h-64 rounded-3xl animate-pulse" />
     </div>
   );
 }

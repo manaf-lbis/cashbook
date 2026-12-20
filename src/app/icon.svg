@@ -1,12 +1,20 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
   <defs>
-    <linearGradient id="csc-bg" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+    <linearGradient id="csc-emblem-bg" x1="6" y1="4" x2="58" y2="60" gradientUnits="userSpaceOnUse">
       <stop offset="0%" stop-color="#10B981"/>
-      <stop offset="100%" stop-color="#047857"/>
+      <stop offset="55%" stop-color="#059669"/>
+      <stop offset="100%" stop-color="#065F46"/>
     </linearGradient>
   </defs>
-  <rect width="64" height="64" rx="16" fill="url(#csc-bg)"/>
-  <rect x="3" y="3" width="58" height="58" rx="13" stroke="#FFFFFF" stroke-opacity="0.2" stroke-width="1.5"/>
-  <text x="32" y="38.5" text-anchor="middle" fill="#FFFFFF" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="22" font-weight="800" letter-spacing="0.5">CSC</text>
-  <rect x="18" y="45" width="28" height="3" rx="1.5" fill="#A7F3D0"/>
+  <rect width="64" height="64" rx="16" fill="url(#csc-emblem-bg)"/>
+  <rect x="2.5" y="2.5" width="59" height="59" rx="13.5" stroke="#FFFFFF" stroke-opacity="0.22" stroke-width="1.5"/>
+  <!-- Architectural Ledger Spine -->
+  <path d="M24 19V45" stroke="#A7F3D0" stroke-opacity="0.45" stroke-width="2.5" stroke-linecap="round"/>
+  <!-- Geometric C / CashBook Frame -->
+  <path d="M39 19H24C19.5817 19 16 22.5817 16 27V37C16 41.4183 19.5817 45 24 45H39" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Ledger Balance Lines -->
+  <path d="M32 27.5H46" stroke="#FFFFFF" stroke-width="3.5" stroke-linecap="round"/>
+  <path d="M32 34H42" stroke="#A7F3D0" stroke-width="3.5" stroke-linecap="round"/>
+  <!-- Live Pulse Dot -->
+  <circle cx="45" cy="41.5" r="3.25" fill="#A7F3D0"/>
 </svg>

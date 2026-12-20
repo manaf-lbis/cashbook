@@ -21,6 +21,7 @@ import { apiClient } from '@/lib/apiClient';
 import { formatDate, getCurrentMonthISTClient, getTodayISTClient } from '@/lib/format';
 import { useToast, useTheme } from '@/components/providers/Providers';
 import { Modal } from '@/components/ui/Modal';
+import { BrandMark } from '@/components/ui/BrandMark';
 import { SyncStatusBanner } from '@/components/providers/NetworkSyncProvider';
 
 const NAV_ITEMS = [
@@ -173,13 +174,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {/* Desktop Sidebar — borderless surface separation */}
       <aside className="hidden lg:flex lg:w-60 lg:flex-col lg:fixed lg:inset-y-0 bg-surface/80 backdrop-blur-xl z-30">
         <div className="flex h-16 items-center gap-2.5 px-5">
-          <motion.div
-            whileHover={{ rotate: -6, scale: 1.06 }}
-            transition={{ type: 'spring', stiffness: 400, damping: 18 }}
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-600 text-[11px] font-extrabold tracking-wide text-white shadow-md shadow-emerald-600/20"
-          >
-            CSC
-          </motion.div>
+          <BrandMark size="md" />
           <div className="flex flex-col leading-tight">
             <span className="text-sm font-bold tracking-tight text-zinc-950 dark:text-zinc-50">
               CSC CashBook
@@ -277,9 +272,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         {/* Top Bar — clean, borderless */}
         <header className="sticky top-0 z-20 shrink-0 flex h-14 items-center justify-between gap-4 bg-canvas/85 backdrop-blur-xl px-4 sm:px-6">
           <div className="flex items-center gap-2.5 lg:hidden">
-            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-600 text-[10px] font-extrabold tracking-wide text-white">
-              CSC
-            </div>
+            <BrandMark size="sm" />
             <span className="text-sm font-bold text-zinc-950 dark:text-zinc-50">
               {currentTitle}
             </span>
