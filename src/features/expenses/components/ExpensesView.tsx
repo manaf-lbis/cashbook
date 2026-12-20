@@ -486,7 +486,7 @@ export function ExpensesView() {
           </div>
 
           {/* Scrollable Monthly Expense Rows */}
-          <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-3 sm:px-5 py-2.5 space-y-2.5">
+          <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-3 sm:px-5 pt-0 pb-2.5 space-y-2.5">
             <AnimatePresence mode="popLayout" initial={false}>
               <motion.div
                 key={monthKey}
@@ -533,8 +533,8 @@ export function ExpensesView() {
                 ) : (
                   groupedDays.map((group) => (
                     <div key={group.dateStr} className="space-y-0.5">
-                      <div className="sticky top-0 z-[5] flex justify-center py-1 bg-surface/90 backdrop-blur-sm">
-                        <div className="inline-flex items-center gap-2 rounded-full bg-canvas px-3 py-1 text-[11px] shadow-xs">
+                      <div className="sticky top-0 z-[5] flex justify-center py-1.5 bg-surface">
+                        <div className="inline-flex items-center gap-2 rounded-full bg-canvas px-3 py-1 text-[11px] ring-1 ring-zinc-950/[0.06] dark:ring-white/[0.08] shadow-sm">
                           <Calendar className="h-3 w-3 text-zinc-400" />
                           <span className="font-semibold text-zinc-800 dark:text-zinc-200">
                             {group.label}
