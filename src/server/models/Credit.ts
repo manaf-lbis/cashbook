@@ -5,7 +5,7 @@ export interface ICreditEntry {
   _id?: mongoose.Types.ObjectId;
   type: CreditTransactionType;
   amount: number;
-  accountId: mongoose.Types.ObjectId;
+  accountId?: mongoose.Types.ObjectId;
   date: Date;
   remarks?: string;
   isDeleted?: boolean;
@@ -32,7 +32,7 @@ const CreditEntrySchema = new Schema<ICreditEntry>(
   {
     type: { type: String, enum: Object.values(CreditTransactionType), required: true },
     amount: { type: Number, required: true, min: 0.01 },
-    accountId: { type: Schema.Types.ObjectId, ref: 'Account', required: true },
+    accountId: { type: Schema.Types.ObjectId, ref: 'Account', required: false },
     date: { type: Date, default: Date.now, required: true },
     remarks: { type: String, trim: true },
     isDeleted: { type: Boolean, default: false },

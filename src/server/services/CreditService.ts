@@ -1,13 +1,8 @@
 import { FilterQuery } from 'mongoose';
 import { CreditRepository } from '@/server/repositories/CreditRepository';
 import { AccountRepository } from '@/server/repositories/AccountRepository';
-import { TransactionRepository } from '@/server/repositories/TransactionRepository';
 import { ICredit, ICreditEntry } from '@/server/models/Credit';
-import {
-  CreditTransactionType,
-  TransactionType,
-  TransactionSource,
-} from '@/shared/constants/enums';
+import { CreditTransactionType } from '@/shared/constants/enums';
 import { ApiError } from '@/server/utils/ApiError';
 import { ReconciliationLockService } from './ReconciliationLockService';
 import { parseEntryDate } from '@/server/utils/dateUtils';
@@ -15,7 +10,6 @@ import { parseEntryDate } from '@/server/utils/dateUtils';
 export class CreditService {
   private creditRepo = new CreditRepository();
   private accountRepo = new AccountRepository();
-  private transactionRepo = new TransactionRepository();
 
   public syncCreditTotals(credit: ICredit) {
     const activeEntries = (credit.entries || []).filter((e) => !e.isDeleted);
@@ -92,19 +86,8 @@ export class CreditService {
   }) {
     if (dto.amount <= 0) throw ApiError.badRequest('Credit amount must be greater than zero');
 
-    const account = dto.accountId
-      ? await this.accountRepo.findById(dto.accountId)
-      : (await this.accountRepo.getCashAccount()) ||
-        (await this.accountRepo.findOne({ isActive: true }));
-    if (!account) throw ApiError.notFound('Cash drawer account not found');
-
     const txDate = parseEntryDate(dto.date);
     await ReconciliationLockService.assertCanCreateEntry(txDate);
-
-    const updatedAccount = await this.accountRepo.adjustBalance(
-      account._id.toString(),
-      -dto.amount
-    );
 
     let credit = await this.creditRepo.findOne({
       partyName: { $regex: new RegExp(`^${dto.partyName.trim()}$`, 'i') },
@@ -114,7 +97,6 @@ export class CreditService {
     const newEntry: ICreditEntry = {
       type: CreditTransactionType.GIVEN,
       amount: dto.amount,
-      accountId: account._id,
       date: txDate,
       remarks: dto.remarks,
       afterClosing,
@@ -141,17 +123,6 @@ export class CreditService {
       });
     }
 
-    await this.transactionRepo.create({
-      accountId: account._id,
-      type: TransactionType.OUTFLOW,
-      amount: dto.amount,
-      source: TransactionSource.CREDIT_GIVEN,
-      referenceId: credit._id,
-      description: `Credit Given to ${credit.partyName}${dto.remarks ? ` (${dto.remarks})` : ''}`,
-      balanceAfter: updatedAccount?.balance || 0,
-      date: txDate,
-    });
-
     return credit;
   }
 
@@ -164,42 +135,19 @@ export class CreditService {
     const credit = await this.creditRepo.findById(creditId);
     if (!credit) throw ApiError.notFound('Credit record not found');
 
-    const account = dto.accountId
-      ? await this.accountRepo.findById(dto.accountId)
-      : (await this.accountRepo.getCashAccount()) ||
-        (await this.accountRepo.findOne({ isActive: true }));
-    if (!account) throw ApiError.notFound('Cash drawer account not found');
-
     const txDate = parseEntryDate(dto.date);
     await ReconciliationLockService.assertCanCreateEntry(txDate);
-
-    const updatedAccount = await this.accountRepo.adjustBalance(
-      account._id.toString(),
-      dto.amount
-    );
 
     const afterClosing = await ReconciliationLockService.isAfterClosing(txDate);
     credit.entries.push({
       type: CreditTransactionType.REPAYMENT,
       amount: dto.amount,
-      accountId: account._id,
       date: txDate,
       remarks: dto.remarks,
       afterClosing,
     });
     this.syncCreditTotals(credit);
     await credit.save();
-
-    await this.transactionRepo.create({
-      accountId: account._id,
-      type: TransactionType.INFLOW,
-      amount: dto.amount,
-      source: TransactionSource.CREDIT_REPAID,
-      referenceId: credit._id,
-      description: `Repayment received from ${credit.partyName}${dto.remarks ? ` (${dto.remarks})` : ''}`,
-      balanceAfter: updatedAccount?.balance || 0,
-      date: txDate,
-    });
 
     return credit;
   }
